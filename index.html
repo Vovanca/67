@@ -1,0 +1,68 @@
+import logging, asyncio, sys, time, random
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
+from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
+
+# --- НАСТРОЙКИ ---
+TOKEN = "8442872969:AAFyLNSHGSXLnHcl6BMAfMKo4ULvs_rD5xc"
+WEB_APP_URL = "https://xn----ctbeucnqcd8a.github.io" # ЗАМЕНИ НА СВОЮ ССЫЛКУ
+
+logging.basicConfig(level=logging.CRITICAL)
+logging.getLogger("httpx").setLevel(logging.CRITICAL)
+
+banned_users = {} # {id: время_разбана}
+
+async def terminal_replier(app):
+    print("\n[СИСТЕМА 67 ЗАПУЩЕНА]")
+    print("Команды: ban:ID:мин | unban:ID | ID:текст\n")
+    while True:
+        loop = asyncio.get_event_loop()
+        line = (await loop.run_in_executor(None, sys.stdin.readline)).strip()
+        if not line: continue
+        try:
+            if line.startswith("unban:"):
+                uid = int(line.split(":")[1].strip())
+                if uid in banned_users:
+                    del banned_users[uid]
+                    await app.bot.send_message(chat_id=uid, text="🎉 Ты разбанен! Больше не нарушай.")
+                    print(f"✅ Юзер {uid} разбанен.")
+            elif line.startswith("ban:"):
+                _, uid, mins = line.split(":")
+                banned_users[int(uid)] = time.time() + (int(mins) * 60)
+                print(f"🚫 Юзер {uid} забанен на {mins} мин.")
+            elif ":" in line:
+                uid, txt = line.split(":", 1)
+                await app.bot.send_message(chat_id=uid.strip(), text=f"💬 Админ: {txt}")
+                print(f"📡 Сообщение ушло к {uid}")
+        except Exception as e: print(f"❌ Ошибка: {e}")
+
+async def handle_web_data(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    uid = update.effective_user.id
+    name = update.effective_user.first_name
+    text = update.effective_message.web_app_data.data
+    print(f"\n🆘 [ЖАЛОБА] {name} ({uid}): {text}")
+    print(f"Разбанить? -> unban:{uid}\n")
+    await update.message.reply_text("✅ Твоя жалоба доставлена админу.")
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    uid = update.effective_user.id
+    kb = [[InlineKeyboardButton("🌐 ВОЙТИ В МЕМ-ЦЕНТР 67", web_app=WebAppInfo(url=WEB_APP_URL))]]
+    
+    # Проверка бана
+    if uid in banned_users and time.time() < banned_users[uid]:
+        rem = int((banned_users[uid] - time.time()) // 60) + 1
+        await update.message.reply_text(f"🚫 ТЫ В БАНЕ ({rem} мин). Жалобу можно подать на сайте.", reply_markup=InlineKeyboardMarkup(kb))
+    else:
+        code = random.randint(1000, 9999)
+        await update.message.reply_text(f"Привет! Твой код для входа: {code}", reply_markup=InlineKeyboardMarkup(kb))
+
+def main():
+    app = Application.builder().token(TOKEN).build()
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(MessageHandler(filters.StatusUpdate.WEB_APP_DATA, handle_web_data))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, lambda u,c: print(f"📩 {u.effective_user.id}: {u.message.text}")))
+    
+    loop = asyncio.get_event_loop()
+    loop.create_task(terminal_replier(app))
+    app.run_polling(drop_pending_updates=True)
+
+if __name__ == "__main__": main()
