@@ -1,51 +1,111 @@
 <!DOCTYPE html>
-<html>
+<html lang="ru">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- Подключаем скрипт Telegram -->
     <script src="https://telegram.org"></script>
     <style>
-        body { background: #000; color: #00ff41; font-family: 'Courier New', monospace; padding: 20px; text-align: center; }
-        .container { border: 2px solid #00ff41; padding: 20px; border-radius: 15px; box-shadow: 0 0 20px #00ff41; }
-        input, textarea { background: #111; color: #00ff41; border: 1px solid #00ff41; width: 90%; padding: 12px; margin: 15px 0; border-radius: 8px; font-size: 16px; }
-        button { background: #00ff41; color: #000; border: none; padding: 15px; font-weight: bold; cursor: pointer; width: 95%; border-radius: 8px; font-size: 18px; }
-        button:disabled { background: #004411; color: #555; cursor: not-allowed; }
-        .info { font-size: 14px; margin-bottom: 20px; color: #888; }
+        body { 
+            background: #000; 
+            color: #00ff41; 
+            font-family: 'Courier New', monospace; 
+            padding: 20px; 
+            text-align: center;
+        }
+        .container { 
+            border: 2px solid #00ff41; 
+            padding: 20px; 
+            border-radius: 15px; 
+            box-shadow: 0 0 20px #00ff41;
+            margin-top: 10px;
+        }
+        h2 { text-shadow: 0 0 10px #00ff41; }
+        input, textarea { 
+            background: #111; 
+            color: #00ff41; 
+            border: 1px solid #00ff41; 
+            width: 90%; 
+            padding: 12px; 
+            margin: 15px 0; 
+            border-radius: 8px; 
+            font-size: 16px;
+            outline: none;
+        }
+        button { 
+            background: #00ff41; 
+            color: #000; 
+            border: none; 
+            padding: 15px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            width: 95%; 
+            border-radius: 8px; 
+            font-size: 18px;
+            transition: 0.3s;
+        }
+        button:disabled { 
+            background: #004411; 
+            color: #555; 
+            cursor: not-allowed;
+        }
+        .info { font-size: 12px; color: #888; margin-bottom: 10px; }
     </style>
 </head>
 <body>
     <div class="container">
-        <h2>ЦЕНТР УПРАВЛЕНИЯ 67</h2>
-        <p class="info">ДЛЯ ДОСТУПА К ПОДДЕРЖКЕ ВВЕДИТЕ КОД ИЗ БОТА</p>
+        <h2>СИСТЕМА 67</h2>
+        <p class="info">БЕТОНОМЕШАЛКА АКТИВИРОВАНА 🏗️</p>
         
-        <input type="number" id="userCode" placeholder="Код регистрации (4 цифры)" oninput="validate()">
+        <!-- Поле для кода -->
+        <input type="number" id="userCode" placeholder="КОД ИЗ БОТА" oninput="validate()">
         
         <div id="form">
-            <p>ОПИШИТЕ ПРИЧИНУ РАЗБАНА:</p>
-            <textarea id="appeal" rows="5" placeholder="Напишите сообщение админу..."></textarea>
-            <button id="btn" disabled onclick="sendData()">ОТПРАВИТЬ ЖАЛОБУ</button>
+            <p>ЖАЛОБА НА РАЗБАН:</p>
+            <textarea id="appeal" rows="5" placeholder="Опишите причину..."></textarea>
+            <button id="btn" disabled onclick="sendData()">ОТПРАВИТЬ АДМИНУ</button>
         </div>
     </div>
 
     <script>
+        // Инициализация Telegram WebApp
         let tg = window.Telegram.WebApp;
-        tg.expand();
+        tg.expand(); // Развернуть на весь экран
+        tg.ready();
 
         function validate() {
             let code = document.getElementById('userCode').value;
             let btn = document.getElementById('btn');
-            // Кнопка станет активной только если введено 4 цифры
-            btn.disabled = (code.length !== 4);
+            // Кнопка активна только если введено 4 цифры
+            if (code.length === 4) {
+                btn.disabled = false;
+                btn.style.boxShadow = "0 0 15px #00ff41";
+            } else {
+                btn.disabled = true;
+                btn.style.boxShadow = "none";
+            }
         }
 
         function sendData() {
             let text = document.getElementById('appeal').value;
-            if (text.length < 5) {
+            let code = document.getElementById('userCode').value;
+
+            if (text.length < 2) {
                 alert("Слишком короткое сообщение!");
                 return;
             }
-            tg.sendData(text); // Отправка текста в Pydroid
-            tg.close();
+
+            // Формируем строку для отправки
+            let finalMsg = "Код: " + code + " | Текст: " + text;
+
+            try {
+                // Главный метод отправки данных боту
+                tg.sendData(finalMsg); 
+                // Закрываем окно после отправки
+                tg.close();
+            } catch (e) {
+                alert("Ошибка отправки через Telegram: " + e);
+            }
         }
     </script>
 </body>
